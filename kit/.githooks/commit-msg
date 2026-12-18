@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# gitflow-kit · commit-msg: formato  [tipo]: descripción  y coherencia con la rama
+. "$(dirname "$0")/lib/gitflow-lib.sh"
+gf_load_conf
+
+msg_file="$1"
+# Primera línea que no sea comentario ni vacía
+first_line="$(grep -v '^#' "$msg_file" | sed '/^[[:space:]]*$/d' | head -n 1 | tr -d '\r')"
+
+[ -z "$first_line" ] && exit 0                  # git aborta solo con mensaje vacío
+gf_is_auto_message "$first_line" && exit 0
+
+branch="$(gf_current_branch)"
+if ! reason="$(gf_check_title "$first_line" "$branch")"; then
+  gf_red "✖ Mensaje de commit rechazado: \"$first_line\""
+  echo "  $reason" >&2
+  gf_commit_examples
+  exit 1
+fi
+exit 0

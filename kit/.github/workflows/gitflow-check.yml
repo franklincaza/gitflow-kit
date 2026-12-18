@@ -1,0 +1,39 @@
+# gitflow-kit · valida rama, destino, título y commits de cada Pull Request.
+# Marca "gitflow-check" como check obligatorio (bash .githooks/gitflow.sh protect lo hace).
+# Las reglas se leen de la rama DESTINO, así un PR no puede relajar las reglas que lo validan.
+name: gitflow-check
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  gitflow-check:
+    name: gitflow-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout de la rama destino (reglas confiables)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - name: Traer los commits del PR
+        run: git fetch --no-tags origin "+refs/pull/${{ github.event.pull_request.number }}/head:refs/remotes/pr/head"
+
+      - name: Validar Git Flow
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ ! -f .githooks/ci-check.sh ]; then
+            echo "Primera instalación de gitflow-kit: usando las reglas del PR."
+            git checkout -q "$HEAD_SHA" -- .githooks .gitflow.conf
+          fi
+          bash .githooks/ci-check.sh

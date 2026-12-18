@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# gitflow-kit · pre-commit: no se hace commit en ramas protegidas ni en ramas con nombre inválido
+. "$(dirname "$0")/lib/gitflow-lib.sh"
+gf_load_conf
+
+branch="$(gf_current_branch)"
+[ -z "$branch" ] && exit 0                      # detached HEAD (rebase, bisect)
+
+# Primer commit de un repo vacío: se permite para poder crear main
+git rev-parse -q --verify HEAD >/dev/null 2>&1 || exit 0
+
+# Commit de merge en una rama de trabajo (ej. traer develop a tu feature): permitido
+if gf_is_protected "$branch"; then
+  gf_red "✖ No se permiten commits directos en '$branch'."
+  echo "  Crea una rama de trabajo y abre un Pull Request:" >&2
+  echo "    bash .githooks/gitflow.sh start feat \"descripcion del cambio\"" >&2
+  echo "  (tus cambios en el área de trabajo se conservan al cambiar de rama)" >&2
+  exit 1
+fi
+
+if ! gf_branch_valid "$branch"; then
+  gf_red "✖ La rama '$branch' no cumple el Git Flow del proyecto."
+  gf_branch_help
+  echo "  Renómbrala con:  git branch -m <tipo>/<descripcion>" >&2
+  exit 1
+fi
+exit 0

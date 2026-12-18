@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/.githooks/ai-guard.sh\"",
+            "statusMessage": "gitflow-kit: validando comando git",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

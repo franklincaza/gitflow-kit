@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# gitflow-kit · pre-push: nada se sube directo a ramas protegidas; solo ramas válidas
+. "$(dirname "$0")/lib/gitflow-lib.sh"
+gf_load_conf
+
+zero="0000000000000000000000000000000000000000"
+status=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ -z "$remote_ref" ] && continue
+  case "$remote_ref" in
+    refs/heads/*) ;;
+    *) continue ;;                               # tags y otras refs: permitidas
+  esac
+  target="${remote_ref#refs/heads/}"
+
+  if gf_is_protected "$target"; then
+    # Crear la rama protegida cuando aún no existe en el remoto (repo nuevo): permitido
+    if [ "$remote_sha" = "$zero" ] && [ "$local_sha" != "$zero" ]; then
+      continue
+    fi
+    if [ "$local_sha" = "$zero" ]; then
+      gf_red "✖ No se permite borrar la rama protegida '$target'."
+    else
+      gf_red "✖ Push directo a '$target' bloqueado."
+      echo "  Los cambios llegan a '$target' solo por Pull Request aprobado:" >&2
+      echo "    bash .githooks/gitflow.sh pr" >&2
+    fi
+    status=1
+    continue
+  fi
+
+  [ "$local_sha" = "$zero" ] && continue         # borrar ramas de trabajo: permitido
+
+  if ! gf_branch_valid "$target"; then
+    gf_red "✖ La rama remota '$target' no cumple el Git Flow."
+    gf_branch_help
+    status=1
+  fi
+done
+
+exit $status

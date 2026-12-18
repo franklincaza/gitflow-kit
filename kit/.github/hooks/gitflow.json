@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "bash \"$(git rev-parse --show-toplevel)/.githooks/ai-guard.sh\"",
+        "powershell": "$input | & bash \"$(git rev-parse --show-toplevel)/.githooks/ai-guard.sh\"; exit $LASTEXITCODE",
+        "timeoutSec": 15
+      }
+    ]
+  }
+}
